@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - College Bus Live Tracking{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">&#128652;</span>
+            <span>Admin Panel</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link active">Dashboard</a>
+            <a href="{{ url_for('manage_buses') }}" class="nav-link">Manage Buses</a>
+            <a href="{{ url_for('manage_drivers') }}" class="nav-link">Manage Drivers</a>
+            <a href="{{ url_for('manage_routes') }}" class="nav-link">Manage Routes</a>
+            <a href="{{ url_for('manage_stops') }}" class="nav-link">Manage Pickup Stops</a>
+            <a href="{{ url_for('manage_trips') }}" class="nav-link">Manage Trips</a>
+            <a href="{{ url_for('admin_tracking') }}" class="nav-link">Bus Tracking</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>Administrator Dashboard</h2>
+                <span class="badge badge-info">Mid-Term Prototype</span>
+            </div>
+            <div class="user-info">
+                <span>Welcome, <strong>{{ session.get('user_name') }}</strong> (Admin)</span>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="cards-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total Buses</span>
+                <span class="stat-value">{{ stats.total_buses }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Total Drivers</span>
+                <span class="stat-value">{{ stats.total_drivers }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Total Routes</span>
+                <span class="stat-value">{{ stats.total_routes }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Active Trips</span>
+                <span class="stat-value text-green">{{ stats.active_trips }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Running Buses</span>
+                <span class="stat-value text-green">{{ stats.running_buses }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Stopped Buses</span>
+                <span class="stat-value text-grey">{{ stats.stopped_buses }}</span>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3>Registered Buses &amp; Current Status</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Bus Number</th>
+                            <th>Vehicle Reg. No.</th>
+                            <th>Assigned Route</th>
+                            <th>Assigned Driver</th>
+                            <th>Bus Status</th>
+                            <th>Latest Trip</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bus in bus_overview %}
+                        <tr>
+                            <td>{{ bus.bus_number }}</td>
+                            <td>{{ bus.vehicle_number }}</td>
+                            <td>{{ bus.route_name or 'Unassigned' }}</td>
+                            <td>{{ bus.driver_name or 'Unassigned' }}</td>
+                            <td>
+                                <span class="status-pill status-{{ bus.bus_status|lower }}">{{ bus.bus_status }}</span>
+                            </td>
+                            <td>
+                                {% if bus.trip_status %}
+                                    {{ bus.trip_shift }} ({{ bus.trip_status }})
+                                {% else %}
+                                    No Trips
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

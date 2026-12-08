@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Manage Drivers - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-icon">&#128652;</span><span>Admin Panel</span></div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('manage_buses') }}" class="nav-link">Manage Buses</a>
+            <a href="{{ url_for('manage_drivers') }}" class="nav-link active">Manage Drivers</a>
+            <a href="{{ url_for('manage_routes') }}" class="nav-link">Manage Routes</a>
+            <a href="{{ url_for('manage_stops') }}" class="nav-link">Manage Pickup Stops</a>
+            <a href="{{ url_for('manage_trips') }}" class="nav-link">Manage Trips</a>
+            <a href="{{ url_for('admin_tracking') }}" class="nav-link">Bus Tracking</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <h2>Manage Drivers</h2>
+            <div class="user-info"><span>{{ session.get('user_name') }}</span></div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h3>Add New Driver (Fictional Demo Data)</h3>
+            <form method="POST" action="{{ url_for('manage_drivers') }}" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="name">Driver Name</label>
+                    <input type="text" id="name" name="name" placeholder="e.g., Vijay Kumar" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" name="phone" placeholder="10-digit number" required>
+                </div>
+                <div class="form-group">
+                    <label for="license_number">Driving Licence Number</label>
+                    <input type="text" id="license_number" name="license_number" placeholder="e.g., TS09-DL-2022-007788" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Driver</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h3>Registered Drivers</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Driver ID</th>
+                            <th>Driver Name</th>
+                            <th>Phone Number</th>
+                            <th>Driving Licence Number</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for driver in drivers %}
+                        <tr>
+                            <td>{{ driver.id }}</td>
+                            <td>{{ driver.name }}</td>
+                            <td>{{ driver.phone }}</td>
+                            <td>{{ driver.license_number }}</td>
+                            <td class="action-cell">
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="toggleEditRow('edit-driver-{{ driver.id }}')">Edit</button>
+                                <form method="POST" action="{{ url_for('delete_driver', driver_id=driver.id) }}" class="inline-form" onsubmit="return confirmDelete('Delete driver {{ driver.name }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr id="edit-driver-{{ driver.id }}" class="edit-row hidden">
+                            <td colspan="5">
+                                <form method="POST" action="{{ url_for('edit_driver', driver_id=driver.id) }}" class="form-grid">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="text" name="name" value="{{ driver.name }}" required>
+                                    <input type="text" name="phone" value="{{ driver.phone }}" required>
+                                    <input type="text" name="license_number" value="{{ driver.license_number }}" required>
+                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="toggleEditRow('edit-driver-{{ driver.id }}')">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

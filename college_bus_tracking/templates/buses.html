@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Manage Buses - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-icon">&#128652;</span><span>Admin Panel</span></div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('manage_buses') }}" class="nav-link active">Manage Buses</a>
+            <a href="{{ url_for('manage_drivers') }}" class="nav-link">Manage Drivers</a>
+            <a href="{{ url_for('manage_routes') }}" class="nav-link">Manage Routes</a>
+            <a href="{{ url_for('manage_stops') }}" class="nav-link">Manage Pickup Stops</a>
+            <a href="{{ url_for('manage_trips') }}" class="nav-link">Manage Trips</a>
+            <a href="{{ url_for('admin_tracking') }}" class="nav-link">Bus Tracking</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <h2>Manage Buses</h2>
+            <div class="user-info"><span>{{ session.get('user_name') }}</span></div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h3>Add New Bus</h3>
+            <form method="POST" action="{{ url_for('manage_buses') }}" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="bus_number">Bus Number</label>
+                    <input type="text" id="bus_number" name="bus_number" placeholder="e.g., BUS-104" required>
+                </div>
+                <div class="form-group">
+                    <label for="vehicle_number">Vehicle Reg. Number</label>
+                    <input type="text" id="vehicle_number" name="vehicle_number" placeholder="e.g., TS09UB1004" required>
+                </div>
+                <div class="form-group">
+                    <label for="capacity">Seating Capacity</label>
+                    <input type="number" id="capacity" name="capacity" min="1" value="45" required>
+                </div>
+                <div class="form-group">
+                    <label for="driver_id">Assigned Driver</label>
+                    <select id="driver_id" name="driver_id">
+                        <option value="">-- Select Driver --</option>
+                        {% for d in drivers %}
+                            <option value="{{ d.id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="route_id">Assigned Route</label>
+                    <select id="route_id" name="route_id">
+                        <option value="">-- Select Route --</option>
+                        {% for r in routes %}
+                            <option value="{{ r.id }}">{{ r.route_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="Stopped">Stopped</option>
+                        <option value="Running">Running</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Bus</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h3>Registered Buses</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Bus ID</th>
+                            <th>Bus Number</th>
+                            <th>Vehicle Reg.</th>
+                            <th>Capacity</th>
+                            <th>Driver</th>
+                            <th>Route</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bus in buses %}
+                        <tr>
+                            <td>{{ bus.id }}</td>
+                            <td>{{ bus.bus_number }}</td>
+                            <td>{{ bus.vehicle_number }}</td>
+                            <td>{{ bus.capacity }}</td>
+                            <td>{{ bus.driver_name or 'Unassigned' }}</td>
+                            <td>{{ bus.route_name or 'Unassigned' }}</td>
+                            <td><span class="status-pill status-{{ bus.status|lower }}">{{ bus.status }}</span></td>
+                            <td class="action-cell">
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="toggleEditRow('edit-bus-{{ bus.id }}')">Edit</button>
+                                <form method="POST" action="{{ url_for('delete_bus', bus_id=bus.id) }}" class="inline-form" onsubmit="return confirmDelete('Delete bus {{ bus.bus_number }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr id="edit-bus-{{ bus.id }}" class="edit-row hidden">
+                            <td colspan="8">
+                                <form method="POST" action="{{ url_for('edit_bus', bus_id=bus.id) }}" class="form-grid">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="text" name="bus_number" value="{{ bus.bus_number }}" required>
+                                    <input type="text" name="vehicle_number" value="{{ bus.vehicle_number }}" required>
+                                    <input type="number" name="capacity" value="{{ bus.capacity }}" min="1" required>
+                                    <select name="driver_id">
+                                        <option value="">-- Unassigned --</option>
+                                        {% for d in drivers %}
+                                            <option value="{{ d.id }}" {% if d.id == bus.driver_id %}selected{% endif %}>{{ d.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <select name="route_id">
+                                        <option value="">-- Unassigned --</option>
+                                        {% for r in routes %}
+                                            <option value="{{ r.id }}" {% if r.id == bus.route_id %}selected{% endif %}>{{ r.route_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <select name="status">
+                                        <option value="Stopped" {% if bus.status == 'Stopped' %}selected{% endif %}>Stopped</option>
+                                        <option value="Running" {% if bus.status == 'Running' %}selected{% endif %}>Running</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="toggleEditRow('edit-bus-{{ bus.id }}')">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Manage Pickup Stops - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-icon">&#128652;</span><span>Admin Panel</span></div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('manage_buses') }}" class="nav-link">Manage Buses</a>
+            <a href="{{ url_for('manage_drivers') }}" class="nav-link">Manage Drivers</a>
+            <a href="{{ url_for('manage_routes') }}" class="nav-link">Manage Routes</a>
+            <a href="{{ url_for('manage_stops') }}" class="nav-link active">Manage Pickup Stops</a>
+            <a href="{{ url_for('manage_trips') }}" class="nav-link">Manage Trips</a>
+            <a href="{{ url_for('admin_tracking') }}" class="nav-link">Bus Tracking</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <h2>Manage Pickup Stops</h2>
+            <div class="user-info"><span>{{ session.get('user_name') }}</span></div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h3>Add Pickup Stop</h3>
+            <form method="POST" action="{{ url_for('manage_stops') }}" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="route_id">Route</label>
+                    <select id="route_id" name="route_id" required>
+                        {% for r in routes %}
+                            <option value="{{ r.id }}">{{ r.route_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="stop_name">Stop Name</label>
+                    <input type="text" id="stop_name" name="stop_name" placeholder="e.g., Hitech City" required>
+                </div>
+                <div class="form-group">
+                    <label for="latitude">Latitude</label>
+                    <input type="number" step="any" id="latitude" name="latitude" placeholder="17.4435" required>
+                </div>
+                <div class="form-group">
+                    <label for="longitude">Longitude</label>
+                    <input type="number" step="any" id="longitude" name="longitude" placeholder="78.3772" required>
+                </div>
+                <div class="form-group">
+                    <label for="stop_order">Stop Order</label>
+                    <input type="number" id="stop_order" name="stop_order" min="1" value="1" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Stop</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h3>Pickup Stops</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Stop ID</th>
+                            <th>Route</th>
+                            <th>Order</th>
+                            <th>Stop Name</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stop in stops %}
+                        <tr>
+                            <td>{{ stop.id }}</td>
+                            <td>{{ stop.route_name }}</td>
+                            <td>{{ stop.stop_order }}</td>
+                            <td>{{ stop.stop_name }}</td>
+                            <td>{{ "%.4f"|format(stop.latitude) }}</td>
+                            <td>{{ "%.4f"|format(stop.longitude) }}</td>
+                            <td class="action-cell">
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="toggleEditRow('edit-stop-{{ stop.id }}')">Edit</button>
+                                <form method="POST" action="{{ url_for('delete_stop', stop_id=stop.id) }}" class="inline-form" onsubmit="return confirmDelete('Delete stop {{ stop.stop_name }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr id="edit-stop-{{ stop.id }}" class="edit-row hidden">
+                            <td colspan="7">
+                                <form method="POST" action="{{ url_for('edit_stop', stop_id=stop.id) }}" class="form-grid">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="route_id" required>
+                                        {% for r in routes %}
+                                            <option value="{{ r.id }}" {% if r.id == stop.route_id %}selected{% endif %}>{{ r.route_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="text" name="stop_name" value="{{ stop.stop_name }}" required>
+                                    <input type="number" step="any" name="latitude" value="{{ stop.latitude }}" required>
+                                    <input type="number" step="any" name="longitude" value="{{ stop.longitude }}" required>
+                                    <input type="number" name="stop_order" value="{{ stop.stop_order }}" min="1" required>
+                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="toggleEditRow('edit-stop-{{ stop.id }}')">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

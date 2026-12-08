@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard - College Bus Live Tracking{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">&#128652;</span>
+            <span>College Bus Tracker</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#dashboard-section" class="nav-link active">Dashboard</a>
+            <a href="#tracking-section" class="nav-link">Live Bus Tracking</a>
+            <a href="#routes-section" class="nav-link">Bus Routes</a>
+            <a href="#stops-section" class="nav-link">Pickup Stops</a>
+            <a href="#trips-section" class="nav-link">Trip Information</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>Student Dashboard</h2>
+                <span class="badge badge-info">Simulated GPS Tracking – Mid-Term Prototype</span>
+            </div>
+            <div class="user-info">
+                <span>Welcome, <strong>{{ session.get('user_name') }}</strong> (Student)</span>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Summary Cards -->
+        <section id="dashboard-section" class="cards-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total Available Buses</span>
+                <span class="stat-value">{{ total_buses }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Active Buses</span>
+                <span class="stat-value text-green">{{ active_buses }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Available Routes</span>
+                <span class="stat-value">{{ total_routes }}</span>
+            </div>
+        </section>
+
+        <!-- Live Bus Tracking Section -->
+        <section id="tracking-section" class="card">
+            <div class="card-header">
+                <h3>Live Bus Tracking</h3>
+                <div class="bus-selector">
+                    <label for="busSelect">Select Bus:</label>
+                    <select id="busSelect">
+                        {% for bus in buses %}
+                            <option value="{{ bus.id }}" data-route-id="{{ bus.route_id or '' }}">
+                                {{ bus.bus_number }} ({{ bus.route_name or 'Unassigned' }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="tracking-grid">
+                <div class="bus-details-panel">
+                    <h4>Selected Bus Details</h4>
+                    <table class="details-table">
+                        <tr><th>Bus Number</th><td id="detail-bus-number">-</td></tr>
+                        <tr><th>Vehicle Reg. No.</th><td id="detail-vehicle-number">-</td></tr>
+                        <tr><th>Assigned Driver</th><td id="detail-driver-name">-</td></tr>
+                        <tr><th>Assigned Route</th><td id="detail-route-name">-</td></tr>
+                        <tr><th>Starting Location</th><td id="detail-source">-</td></tr>
+                        <tr><th>Destination</th><td id="detail-destination">-</td></tr>
+                        <tr><th>Trip Shift</th><td id="detail-shift">-</td></tr>
+                        <tr><th>Bus Status</th><td id="detail-status">-</td></tr>
+                        <tr><th>Latest Update</th><td id="detail-updated-at">-</td></tr>
+                        <tr><th>Estimated Arrival</th><td id="detail-eta">Not Available – Planned for Final Phase</td></tr>
+                    </table>
+
+                    <div class="stops-ordered-box">
+                        <h5>Ordered Pickup Stops</h5>
+                        <ol id="detail-stops-list" class="ordered-stops"></ol>
+                    </div>
+                </div>
+
+                <div class="map-panel">
+                    <div id="map-mode-banner" class="map-banner">
+                        Simulated GPS Tracking – Mid-Term Prototype
+                    </div>
+                    <div id="map-container" class="map-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bus Routes Section -->
+        <section id="routes-section" class="card">
+            <h3>Bus Routes (Sample Hyderabad Routes)</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Route ID</th>
+                            <th>Route Name</th>
+                            <th>Starting Location</th>
+                            <th>Destination</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for route in routes %}
+                        <tr>
+                            <td>{{ route.id }}</td>
+                            <td>{{ route.route_name }}</td>
+                            <td>{{ route.source }}</td>
+                            <td>{{ route.destination }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Pickup Stops Section -->
+        <section id="stops-section" class="card">
+            <h3>Pickup Stops</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Route</th>
+                            <th>Stop Order</th>
+                            <th>Stop Name</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stop in stops %}
+                        <tr>
+                            <td>{{ stop.route_name }}</td>
+                            <td>{{ stop.stop_order }}</td>
+                            <td>{{ stop.stop_name }}</td>
+                            <td>{{ "%.4f"|format(stop.latitude) }}</td>
+                            <td>{{ "%.4f"|format(stop.longitude) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Trip Information Section -->
+        <section id="trips-section" class="card">
+            <h3>Trip Information</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Trip ID</th>
+                            <th>Bus Number</th>
+                            <th>Route</th>
+                            <th>Shift</th>
+                            <th>Status</th>
+                            <th>Started At</th>
+                            <th>Last Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trip in trips %}
+                        <tr>
+                            <td>{{ trip.id }}</td>
+                            <td>{{ trip.bus_number }}</td>
+                            <td>{{ trip.route_name or '-' }}</td>
+                            <td>{{ trip.shift }}</td>
+                            <td>
+                                <span class="status-pill status-{{ trip.status|lower }}">{{ trip.status }}</span>
+                            </td>
+                            <td>{{ trip.started_at or '-' }}</td>
+                            <td>{{ trip.updated_at or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.GOOGLE_MAPS_API_KEY = "{{ google_maps_api_key }}";
+</script>
+{% if google_maps_api_key %}
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initGoogleMap"></script>
+{% endif %}
+<script src="{{ url_for('static', filename='js/tracking.js') }}"></script>
+{% endblock %}

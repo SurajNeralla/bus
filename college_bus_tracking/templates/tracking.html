@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Bus Tracking - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-icon">&#128652;</span><span>Admin Panel</span></div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('manage_buses') }}" class="nav-link">Manage Buses</a>
+            <a href="{{ url_for('manage_drivers') }}" class="nav-link">Manage Drivers</a>
+            <a href="{{ url_for('manage_routes') }}" class="nav-link">Manage Routes</a>
+            <a href="{{ url_for('manage_stops') }}" class="nav-link">Manage Pickup Stops</a>
+            <a href="{{ url_for('manage_trips') }}" class="nav-link">Manage Trips</a>
+            <a href="{{ url_for('admin_tracking') }}" class="nav-link active">Bus Tracking</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>Live Bus Tracking (Admin View)</h2>
+                <span class="badge badge-info">Simulated GPS Tracking – Mid-Term Prototype</span>
+            </div>
+            <div class="user-info"><span>{{ session.get('user_name') }}</span></div>
+        </header>
+
+        <section class="card">
+            <div class="card-header">
+                <h3>Select Bus to Monitor</h3>
+                <div class="bus-selector">
+                    <label for="busSelect">Bus:</label>
+                    <select id="busSelect">
+                        {% for bus in buses %}
+                            <option value="{{ bus.id }}" data-route-id="{{ bus.route_id or '' }}">
+                                {{ bus.bus_number }} ({{ bus.route_name or 'Unassigned' }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="tracking-grid">
+                <div class="bus-details-panel">
+                    <h4>Bus Status</h4>
+                    <table class="details-table">
+                        <tr><th>Bus Number</th><td id="detail-bus-number">-</td></tr>
+                        <tr><th>Vehicle Reg. No.</th><td id="detail-vehicle-number">-</td></tr>
+                        <tr><th>Assigned Driver</th><td id="detail-driver-name">-</td></tr>
+                        <tr><th>Assigned Route</th><td id="detail-route-name">-</td></tr>
+                        <tr><th>Starting Location</th><td id="detail-source">-</td></tr>
+                        <tr><th>Destination</th><td id="detail-destination">-</td></tr>
+                        <tr><th>Trip Shift</th><td id="detail-shift">-</td></tr>
+                        <tr><th>Bus Status</th><td id="detail-status">-</td></tr>
+                        <tr><th>Latest Update</th><td id="detail-updated-at">-</td></tr>
+                        <tr><th>Estimated Arrival</th><td id="detail-eta">Not Available – Planned for Final Phase</td></tr>
+                    </table>
+                    <div class="stops-ordered-box">
+                        <h5>Ordered Pickup Stops</h5>
+                        <ol id="detail-stops-list" class="ordered-stops"></ol>
+                    </div>
+                </div>
+
+                <div class="map-panel">
+                    <div id="map-mode-banner" class="map-banner">
+                        Simulated GPS Tracking – Mid-Term Prototype
+                    </div>
+                    <div id="map-container" class="map-container"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.GOOGLE_MAPS_API_KEY = "{{ google_maps_api_key }}";
+</script>
+{% if google_maps_api_key %}
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initGoogleMap"></script>
+{% endif %}
+<script src="{{ url_for('static', filename='js/tracking.js') }}"></script>
+{% endblock %}

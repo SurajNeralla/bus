@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Manage Trips - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-icon">&#128652;</span><span>Admin Panel</span></div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('manage_buses') }}" class="nav-link">Manage Buses</a>
+            <a href="{{ url_for('manage_drivers') }}" class="nav-link">Manage Drivers</a>
+            <a href="{{ url_for('manage_routes') }}" class="nav-link">Manage Routes</a>
+            <a href="{{ url_for('manage_stops') }}" class="nav-link">Manage Pickup Stops</a>
+            <a href="{{ url_for('manage_trips') }}" class="nav-link active">Manage Trips</a>
+            <a href="{{ url_for('admin_tracking') }}" class="nav-link">Bus Tracking</a>
+            <a href="{{ url_for('logout') }}" class="nav-link nav-logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <h2>Manage Trips</h2>
+            <div class="user-info"><span>{{ session.get('user_name') }}</span></div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h3>Create New Trip</h3>
+            <form method="POST" action="{{ url_for('manage_trips') }}" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="bus_id">Select Bus</label>
+                    <select id="bus_id" name="bus_id" required>
+                        {% for b in buses %}
+                            <option value="{{ b.id }}">{{ b.bus_number }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="shift">Trip Shift</label>
+                    <select id="shift" name="shift" required>
+                        <option value="Morning">Morning</option>
+                        <option value="Evening">Evening</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Create Trip</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h3>Trip List</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Trip ID</th>
+                            <th>Bus</th>
+                            <th>Route</th>
+                            <th>Shift</th>
+                            <th>Status</th>
+                            <th>Started At</th>
+                            <th>Latest Coords</th>
+                            <th>Updated At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trip in trips %}
+                        <tr>
+                            <td>{{ trip.id }}</td>
+                            <td>{{ trip.bus_number }}</td>
+                            <td>{{ trip.route_name or '-' }}</td>
+                            <td>{{ trip.shift }}</td>
+                            <td><span class="status-pill status-{{ trip.status|lower }}">{{ trip.status }}</span></td>
+                            <td>{{ trip.started_at or '-' }}</td>
+                            <td>
+                                {% if trip.latitude and trip.longitude %}
+                                    {{ "%.4f"|format(trip.latitude) }}, {{ "%.4f"|format(trip.longitude) }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ trip.updated_at or '-' }}</td>
+                            <td class="action-cell">
+                                {% if trip.status == 'Scheduled' %}
+                                    <form method="POST" action="{{ url_for('api_start_trip', trip_id=trip.id) }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-primary">Start Trip</button>
+                                    </form>
+                                {% elif trip.status == 'Running' %}
+                                    <form method="POST" action="{{ url_for('api_complete_trip', trip_id=trip.id) }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-danger">Complete Trip</button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-grey">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
