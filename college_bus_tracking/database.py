@@ -10,8 +10,12 @@ DEFAULT_DB_PATH = os.path.join(BASE_DIR, "college_bus_tracking.db")
 
 
 def get_db_path():
-    """Return the configured SQLite database path."""
-    return os.environ.get("DATABASE_PATH", DEFAULT_DB_PATH)
+    """Return the configured SQLite database path (uses /tmp on Vercel)."""
+    if os.environ.get("DATABASE_PATH"):
+        return os.environ["DATABASE_PATH"]
+    if os.environ.get("VERCEL"):
+        return "/tmp/college_bus_tracking.db"
+    return DEFAULT_DB_PATH
 
 
 def get_connection():
