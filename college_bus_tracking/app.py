@@ -26,7 +26,7 @@ from simulation import update_running_trip_location
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.secret_key = os.environ.get("SECRET_KEY") or "college-bus-tracking-midterm-secret-key"
 GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "").strip()
 
 # Initialize SQLite database and seed demo data on startup
